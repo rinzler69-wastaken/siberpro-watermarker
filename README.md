@@ -118,8 +118,8 @@ watermakingapp/
 
 ```bash
 # Clone repository
-git clone https://github.com/your-repo/watermarking-system.git
-cd watermarking-system
+git clone https://github.com/rinzler69-wastaken/siberpro-watermarker.git
+cd siberpro-watermarker
 
 # Open in browser
 open index.html
@@ -317,7 +317,7 @@ This implementation is based on research in digital watermarking and steganograp
 ### 📞 Support
 
 - **Documentation**: [docs/](docs/)
-- **Issues**: [GitHub Issues](https://github.com/your-repo/issues)
+- **Issues**: [GitHub Issues](https://github.com/rinzler69-wastaken/siberpro-watermarker/issues)
 - **Email**: support@watermarking-system.com
 
 ### 🎓 Keywords
