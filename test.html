@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watermark Test - WORKING VERSION</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 { text-align: center; color: #333; margin-bottom: 30px; }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 10px;
+        }
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .upload-box {
+            text-align: center;
+            padding: 20px;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            background: white;
+        }
+        input[type="file"] { display: none; }
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            margin: 10px 5px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5568d3; transform: translateY(-2px); }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #218838; }
+        .btn-secondary { background: #6c757d; color: white; }
+        canvas {
+            max-width: 100%;
+            border-radius: 8px;
+            margin: 10px 0;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .hidden { display: none; }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .metric {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .metric-label { font-size: 12px; color: #666; }
+        .metric-value { font-size: 24px; font-weight: bold; color: #333; }
+        .success { color: #28a745; }
+        .info { background: #d1ecf1; padding: 15px; border-radius: 8px; margin: 10px 0; }
+        .log {
+            background: #1e1e1e;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 LSB Watermark Test - Simple & Working</h1>
+        
+        <div class="section">
+            <h2>1️⃣ Upload Images</h2>
+            <div class="upload-grid">
+                <div class="upload-box">
+                    <h3>Cover Image</h3>
+                    <input type="file" id="coverFile" accept="image/*">
+                    <label for="coverFile" class="btn btn-primary">Choose Cover</label>
+                    <br>
+                    <canvas id="coverCanvas" class="hidden"></canvas>
+                    <div id="coverInfo"></div>
+                </div>
+                <div class="upload-box">
+                    <h3>Watermark</h3>
+                    <input type="file" id="watermarkFile" accept="image/*">
+                    <label for="watermarkFile" class="btn btn-primary">Choose Watermark</label>
+                    <br>
+                    <canvas id="watermarkCanvas" class="hidden"></canvas>
+                    <div id="watermarkInfo"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>2️⃣ Settings</h2>
+            <label>
+                Bits per channel: <span id="bitsLabel">1</span>
+                <input type="range" id="bitsSlider" min="1" max="4" value="1" style="width: 200px;">
+            </label>
+            <div class="info">
+                <strong>Info:</strong> 1 bit = Best quality (invisible), 4 bits = Lower quality but more capacity
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>3️⃣ Actions</h2>
+            <button id="embedBtn" class="btn btn-primary" disabled>🚀 Embed Watermark</button>
+            <button id="extractBtn" class="btn btn-success" disabled>🔍 Extract Watermark</button>
+            <button id="downloadBtn" class="btn btn-success" disabled>⬇️ Download Result</button>
+            <button id="clearBtn" class="btn btn-secondary">🗑️ Clear All</button>
+        </div>
+
+        <div id="resultSection" class="section hidden">
+            <h2>4️⃣ Results</h2>
+            <canvas id="resultCanvas"></canvas>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-label">PSNR</div>
+                    <div class="metric-value" id="psnr">--</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">MSE</div>
+                    <div class="metric-value" id="mse">--</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-label">Time</div>
+                    <div class="metric-value" id="time">--</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="extractSection" class="section hidden">
+            <h2>5️⃣ Extracted Watermark</h2>
+            <canvas id="extractCanvas"></canvas>
+            <div id="extractInfo"></div>
+        </div>
+
+        <div class="section">
+            <h2>📋 Log</h2>
+            <div id="log" class="log">Ready...</div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let coverImg = null;
+        let watermarkImg = null;
+        let resultData = null;
+        let currentBits = 1;
+
+        // DOM elements
+        const coverFile = document.getElementById('coverFile');
+        const watermarkFile = document.getElementById('watermarkFile');
+        const coverCanvas = document.getElementById('coverCanvas');
+        const watermarkCanvas = document.getElementById('watermarkCanvas');
+        const resultCanvas = document.getElementById('resultCanvas');
+        const extractCanvas = document.getElementById('extractCanvas');
+        const bitsSlider = document.getElementById('bitsSlider');
+        const bitsLabel = document.getElementById('bitsLabel');
+        const embedBtn = document.getElementById('embedBtn');
+        const extractBtn = document.getElementById('extractBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const logDiv = document.getElementById('log');
+
+        // Event listeners
+        coverFile.addEventListener('change', (e) => loadImage(e, 'cover'));
+        watermarkFile.addEventListener('change', (e) => loadImage(e, 'watermark'));
+        bitsSlider.addEventListener('input', (e) => {
+            currentBits = parseInt(e.target.value);
+            bitsLabel.textContent = currentBits;
+        });
+        embedBtn.addEventListener('click', embedWatermark);
+        extractBtn.addEventListener('click', extractWatermark);
+        downloadBtn.addEventListener('click', downloadImage);
+        clearBtn.addEventListener('click', clearAll);
+
+        function log(msg) {
+            const timestamp = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `[${timestamp}] ${msg}<br>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(msg);
+        }
+
+        function loadImage(event, type) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            log(`Loading ${type} image: ${file.name}`);
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = type === 'cover' ? coverCanvas : watermarkCanvas;
+                    const maxSize = type === 'cover' ? 800 : 400;
+                    
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > maxSize || height > maxSize) {
+                        const scale = maxSize / Math.max(width, height);
+                        width = Math.floor(width * scale);
+                        height = Math.floor(height * scale);
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    canvas.classList.remove('hidden');
+
+                    if (type === 'cover') {
+                        coverImg = ctx.getImageData(0, 0, width, height);
+                        document.getElementById('coverInfo').innerHTML = 
+                            `<small>${width}x${height} pixels</small>`;
+                        log(`✓ Cover loaded: ${width}x${height}`);
+                    } else {
+                        watermarkImg = ctx.getImageData(0, 0, width, height);
+                        document.getElementById('watermarkInfo').innerHTML = 
+                            `<small>${width}x${height} pixels</small>`;
+                        log(`✓ Watermark loaded: ${width}x${height}`);
+                    }
+
+                    if (coverImg && watermarkImg) {
+                        embedBtn.disabled = false;
+                        log('✓ Ready to embed!');
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function embedWatermark() {
+            if (!coverImg || !watermarkImg) {
+                alert('Please upload both images!');
+                return;
+            }
+
+            log('=== STARTING EMBEDDING ===');
+            const startTime = performance.now();
+
+            try {
+                // Create stego image (clone of cover)
+                const stegoData = new Uint8ClampedArray(coverImg.data);
+                const wmData = watermarkImg.data;
+                const wmWidth = watermarkImg.width;
+                const wmHeight = watermarkImg.height;
+                
+                log(`Cover: ${coverImg.width}x${coverImg.height}`);
+                log(`Watermark: ${wmWidth}x${wmHeight}`);
+                log(`Using ${currentBits} bit(s) per channel`);
+
+                // Calculate capacity
+                const coverPixels = coverImg.width * coverImg.height;
+                const coverChannels = coverPixels * 3; // RGB only
+                const capacityBits = coverChannels * currentBits;
+                const capacityBytes = Math.floor(capacityBits / 8);
+                const wmSize = wmWidth * wmHeight * 4; // RGBA
+                
+                log(`Capacity: ${capacityBytes} bytes`);
+                log(`Watermark size: ${wmSize} bytes`);
+
+                if (wmSize > capacityBytes - 16) {
+                    alert('Watermark too large for cover image!');
+                    log('ERROR: Watermark too large!');
+                    return;
+                }
+
+                // Embed header (width, height) in first 16 bytes
+                const header = new Uint8Array(16);
+                header[0] = (wmWidth >> 24) & 0xFF;
+                header[1] = (wmWidth >> 16) & 0xFF;
+                header[2] = (wmWidth >> 8) & 0xFF;
+                header[3] = wmWidth & 0xFF;
+                header[4] = (wmHeight >> 24) & 0xFF;
+                header[5] = (wmHeight >> 16) & 0xFF;
+                header[6] = (wmHeight >> 8) & 0xFF;
+                header[7] = wmHeight & 0xFF;
+                header[8] = currentBits;
+                header[9] = 0xAB; // Magic byte 1
+                header[10] = 0xCD; // Magic byte 2
+                header[11] = 0xEF; // Magic byte 3
+
+                // Combine header + watermark data
+                const totalData = new Uint8Array(16 + wmSize);
+                totalData.set(header, 0);
+                totalData.set(wmData, 16);
+
+                log(`Total data to embed: ${totalData.length} bytes`);
+
+                // Embed data using simple LSB
+                const mask = (1 << currentBits) - 1; // Create mask
+                const maskInverse = ~mask; // Inverse mask
+                
+                let byteIndex = 0;
+                let bitPosition = 8 - currentBits;
+
+                for (let i = 0; i < stegoData.length && byteIndex < totalData.length; i++) {
+                    // Skip alpha channel
+                    if (i % 4 === 3) continue;
+
+                    // Clear LSB bits
+                    stegoData[i] = stegoData[i] & maskInverse;
+
+                    // Get bits from data
+                    const dataBits = (totalData[byteIndex] >> bitPosition) & mask;
+
+                    // Embed bits
+                    stegoData[i] = stegoData[i] | dataBits;
+
+                    // Move to next bits
+                    bitPosition -= currentBits;
+                    if (bitPosition < 0) {
+                        bitPosition = 8 - currentBits;
+                        byteIndex++;
+                    }
+                }
+
+                log(`Embedded ${byteIndex} bytes of data`);
+
+                // Display result
+                resultCanvas.width = coverImg.width;
+                resultCanvas.height = coverImg.height;
+                const ctx = resultCanvas.getContext('2d');
+                resultData = new ImageData(stegoData, coverImg.width, coverImg.height);
+                ctx.putImageData(resultData, 0, 0);
+
+                // Calculate metrics
+                const psnr = calculatePSNR(coverImg.data, stegoData);
+                const mse = calculateMSE(coverImg.data, stegoData);
+                const time = (performance.now() - startTime).toFixed(2);
+
+                document.getElementById('psnr').textContent = psnr.toFixed(2) + ' dB';
+                document.getElementById('mse').textContent = mse.toFixed(4);
+                document.getElementById('time').textContent = time + ' ms';
+
+                // Show result section
+                document.getElementById('resultSection').classList.remove('hidden');
+                extractBtn.disabled = false;
+                downloadBtn.disabled = false;
+
+                log(`✓ EMBEDDING COMPLETE!`);
+                log(`PSNR: ${psnr.toFixed(2)} dB`);
+                log(`MSE: ${mse.toFixed(4)}`);
+                log(`Time: ${time} ms`);
+                log('=== READY TO EXTRACT ===');
+
+            } catch (error) {
+                log(`ERROR: ${error.message}`);
+                console.error(error);
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function extractWatermark() {
+            if (!resultData) {
+                alert('Please embed watermark first!');
+                return;
+            }
+
+            log('=== STARTING EXTRACTION ===');
+
+            try {
+                const stegoData = resultData.data;
+
+                // Extract header
+                const header = new Uint8Array(16);
+                let byteIndex = 0;
+                let bitPosition = 8 - currentBits;
+                const mask = (1 << currentBits) - 1;
+
+                for (let i = 0; i < stegoData.length && byteIndex < 16; i++) {
+                    if (i % 4 === 3) continue;
+
+                    const bits = stegoData[i] & mask;
+                    header[byteIndex] |= (bits << bitPosition);
+
+                    bitPosition -= currentBits;
+                    if (bitPosition < 0) {
+                        bitPosition = 8 - currentBits;
+                        byteIndex++;
+                    }
+                }
+
+                // Parse header
+                const wmWidth = (header[0] << 24) | (header[1] << 16) | (header[2] << 8) | header[3];
+                const wmHeight = (header[4] << 24) | (header[5] << 16) | (header[6] << 8) | header[7];
+                const bits = header[8];
+                const magic1 = header[9];
+                const magic2 = header[10];
+                const magic3 = header[11];
+
+                log(`Extracted header: ${wmWidth}x${wmHeight}, ${bits} bits`);
+                log(`Magic: ${magic1.toString(16)} ${magic2.toString(16)} ${magic3.toString(16)}`);
+
+                // Verify magic bytes
+                if (magic1 !== 0xAB || magic2 !== 0xCD || magic3 !== 0xEF) {
+                    log('WARNING: Invalid magic bytes!');
+                }
+
+                // Extract watermark data
+                const wmSize = wmWidth * wmHeight * 4;
+                const extractedData = new Uint8Array(wmSize);
+                
+                byteIndex = 0;
+                bitPosition = 8 - currentBits;
+                let pixelIndex = 0;
+
+                // Skip header (16 bytes)
+                let skipBytes = 16;
+                for (let i = 0; i < stegoData.length && skipBytes > 0; i++) {
+                    if (i % 4 === 3) continue;
+                    bitPosition -= currentBits;
+                    if (bitPosition < 0) {
+                        bitPosition = 8 - currentBits;
+                        skipBytes--;
+                    }
+                }
+
+                // Extract watermark
+                for (let i = pixelIndex; i < stegoData.length && byteIndex < wmSize; i++) {
+                    if (i % 4 === 3) continue;
+
+                    const bits = stegoData[i] & mask;
+                    extractedData[byteIndex] |= (bits << bitPosition);
+
+                    bitPosition -= currentBits;
+                    if (bitPosition < 0) {
+                        bitPosition = 8 - currentBits;
+                        byteIndex++;
+                    }
+                }
+
+                log(`Extracted ${byteIndex} bytes`);
+
+                // Display extracted watermark
+                extractCanvas.width = wmWidth;
+                extractCanvas.height = wmHeight;
+                const ctx = extractCanvas.getContext('2d');
+                const imgData = new ImageData(new Uint8ClampedArray(extractedData), wmWidth, wmHeight);
+                ctx.putImageData(imgData, 0, 0);
+
+                document.getElementById('extractSection').classList.remove('hidden');
+                document.getElementById('extractInfo').innerHTML = 
+                    `<small class="success">✓ Extracted ${wmWidth}x${wmHeight} watermark</small>`;
+
+                log('✓ EXTRACTION COMPLETE!');
+
+            } catch (error) {
+                log(`ERROR: ${error.message}`);
+                console.error(error);
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function calculatePSNR(original, modified) {
+            const mse = calculateMSE(original, modified);
+            if (mse === 0) return Infinity;
+            return 10 * Math.log10((255 * 255) / mse);
+        }
+
+        function calculateMSE(original, modified) {
+            let sum = 0;
+            let count = 0;
+            for (let i = 0; i < original.length; i += 4) {
+                for (let j = 0; j < 3; j++) { // RGB only
+                    const diff = original[i + j] - modified[i + j];
+                    sum += diff * diff;
+                    count++;
+                }
+            }
+            return sum / count;
+        }
+
+        function downloadImage() {
+            if (!resultData) return;
+            resultCanvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'watermarked_' + Date.now() + '.png';
+                a.click();
+                URL.revokeObjectURL(url);
+                log('✓ Image downloaded');
+            });
+        }
+
+        function clearAll() {
+            coverImg = null;
+            watermarkImg = null;
+            resultData = null;
+            
+            coverCanvas.classList.add('hidden');
+            watermarkCanvas.classList.add('hidden');
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('extractSection').classList.add('hidden');
+            
+            coverFile.value = '';
+            watermarkFile.value = '';
+            embedBtn.disabled = true;
+            extractBtn.disabled = true;
+            downloadBtn.disabled = true;
+            
+            document.getElementById('coverInfo').innerHTML = '';
+            document.getElementById('watermarkInfo').innerHTML = '';
+            
+            log('=== CLEARED ===');
+        }
+    </script>
+</body>
+</html>

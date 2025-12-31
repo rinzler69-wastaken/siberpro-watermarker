@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Sistem Watermarking Digital</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="login-page">
+
+<div class="login-card">
+  <div style="text-align: center; margin-bottom: 20px;">
+    <i class="fas fa-shield-alt" style="font-size: 60px; color: #3b82f6;"></i>
+  </div>
+  
+  <h2>Login Sistem</h2>
+  <p class="login-subtitle">
+    Implementasi Watermarking Konten Digital<br>
+    <strong>Least Significant Bit (LSB) Steganography</strong>
+  </p>
+
+  <div style="margin-bottom: 15px;">
+    <label style="display: block; margin-bottom: 5px; color: #475569; font-weight: 600; font-size: 14px;">
+      <i class="fas fa-user"></i> Username
+    </label>
+    <input type="text" id="username" placeholder="Masukkan username">
+  </div>
+
+  <div style="margin-bottom: 20px;">
+    <label style="display: block; margin-bottom: 5px; color: #475569; font-weight: 600; font-size: 14px;">
+      <i class="fas fa-lock"></i> Password
+    </label>
+    <input type="password" id="password" placeholder="Masukkan password">
+  </div>
+
+  <button onclick="login()">
+    <i class="fas fa-sign-in-alt"></i> Masuk ke Sistem
+  </button>
+  
+  <p id="error"></p>
+  
+  <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
+    <p style="font-size: 12px; color: #64748b; text-align: center; margin-bottom: 10px;">
+      <strong>Demo Credentials:</strong>
+    </p>
+    <div style="background: #f1f5f9; padding: 12px; border-radius: 8px; font-size: 13px; color: #475569;">
+      <div style="margin-bottom: 5px;">
+        <strong>Admin:</strong> admin / admin123
+      </div>
+      <div>
+        <strong>User:</strong> user / user123
+      </div>
+    </div>
+  </div>
+  
+  <div style="margin-top: 20px; text-align: center;">
+    <p style="font-size: 11px; color: #94a3b8;">
+      <i class="fas fa-info-circle"></i> 
+      Sistem keamanan untuk proteksi hak cipta digital
+    </p>
+  </div>
+</div>
+
+<script src="login.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{
+  "name": "digital-watermarking-system",
+  "version": "2.0.0",
+  "description": "Professional LSB Steganography Implementation for Cybersecurity and Copyright Protection",
+  "main": "index.html",
+  "keywords": [
+    "watermarking",
+    "steganography",
+    "lsb",
+    "dct",
+    "digital-rights-management",
+    "cybersecurity",
+    "copyright-protection",
+    "image-processing",
+    "computer-vision"
+  ],
+  "author": "SIBER Security Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/watermarking-system.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/watermarking-system/issues"
+  },
+  "homepage": "https://github.com/your-username/watermarking-system#readme",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "test": "echo \"No tests configured yet\" && exit 0",
+    "lint": "eslint js/**/*.js",
+    "format": "prettier --write \"**/*.{js,html,css,md}\"",
+    "build": "echo \"Building project...\"",
+    "serve": "live-server --port=8000 --entry-file=index.html"
+  },
+  "devDependencies": {
+    "eslint": "^8.0.0",
+    "prettier": "^3.0.0",
+    "live-server": "^1.2.2"
+  },
+  "engines": {
+    "node": ">=14.0.0",
+    "npm": ">=6.0.0"
+  },
+  "browser": {
+    "fs": false,
+    "path": false,
+    "os": false
+  },
+  "config": {
+    "port": 8000,
+    "host": "localhost"
+  },
+  "files": [
+    "index.html",
+    "login.html",
+    "js/",
+    "css/",
+    "config/",
+    "assets/",
+    "docs/",
+    "README.md",
+    "LICENSE"
+  ]
+}

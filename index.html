@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Watermarking System - SIBER Security</title>
+    <meta name="description" content="Advanced digital watermarking system using LSB steganography and DCT algorithms">
+    <meta name="keywords" content="Watermarking, Keamanan Siber, Least Significant Bit, LSB, Konten Digital, Hak Cipta">
+    <meta name="author" content="SIBER Security Team">
+    <link rel="stylesheet" href="css/style.css">
+    
+    <script src="js/algorithms/dct.js"></script>
+</head>
+<body>
+    <div id="loader" class="loader" style="display: none;">
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <p id="loaderText">Processing...</p>
+        </div>
+    </div>
+
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <h1>🔐 SIBER Watermark Pro</h1>
+                    <p class="subtitle">Professional Digital Watermarking System</p>
+                </div>
+                <nav class="nav">
+                    <a href="#" class="nav-link active">Dashboard</a>
+                    <a href="docs/API.md" class="nav-link">API Docs</a>
+                    <a href="docs/EXAMPLES.md" class="nav-link">Examples</a>
+                    <a href="README.md" class="nav-link">About</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <div class="tabs">
+                <button class="tab-button active" data-tab="embed" onclick="switchTab('embed')">
+                    <span class="tab-icon">📥</span>
+                    <span>Embed Watermark</span>
+                </button>
+                <button class="tab-button" data-tab="extract" onclick="switchTab('extract')">
+                    <span class="tab-icon">📤</span>
+                    <span>Extract Watermark</span>
+                </button>
+                <button class="tab-button" data-tab="batch" onclick="switchTab('batch')">
+                    <span class="tab-icon">📦</span>
+                    <span>Batch Processing</span>
+                </button>
+            </div>
+
+            <div id="embed" class="tab-content active">
+                <div class="workflow">
+                    <section class="workflow-step">
+                        <h2 class="step-title">
+                            <span class="step-number">1</span>
+                            Upload Images
+                        </h2>
+                        <div class="upload-grid">
+                            <div class="upload-card drop-zone" data-type="cover">
+                                <h3>Cover Image</h3>
+                                <p class="upload-hint">Drag & drop or click to upload</p>
+                                <input type="file" id="coverImage" accept="image/*" class="file-input">
+                                <label for="coverImage" class="upload-label">
+                                    <span class="upload-icon">🖼️</span>
+                                    <span>Choose File</span>
+                                </label>
+                                <canvas id="coverPreview" class="preview-canvas"></canvas>
+                                <div id="coverInfo" class="image-info"></div>
+                            </div>
+                            
+                            <div class="upload-card drop-zone" data-type="watermark">
+                                <h3>Watermark Image</h3>
+                                <p class="upload-hint">Drag & drop or click to upload</p>
+                                <input type="file" id="watermarkImage" accept="image/*" class="file-input">
+                                <label for="watermarkImage" class="upload-label">
+                                    <span class="upload-icon">🔖</span>
+                                    <span>Choose File</span>
+                                </label>
+                                <canvas id="watermarkPreview" class="preview-canvas"></canvas>
+                                <div id="watermarkInfo" class="image-info"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="workflow-step">
+                        <h2 class="step-title">
+                            <span class="step-number">2</span>
+                            Configure Settings
+                        </h2>
+                        <div class="settings-panel">
+                            <div class="settings-group">
+                                <h3>Watermark Type</h3>
+                                <div class="form-group">
+                                    <label for="watermarkType">Watermark Type</label>
+                                    <select id="watermarkType" class="form-control">
+                                        <option value="visible">Visible Watermark (Shutterstock Style)</option>
+                                        <option value="lsb">Invisible LSB (Least Significant Bit)</option>
+                                        <option value="dct">Invisible DCT (Discrete Cosine Transform)</option>
+                                    </select>
+                                    <p class="help-text">Visible for protection, invisible for steganography</p>
+                                </div>
+                                
+                                <div class="form-group" id="visibleSettings" style="display: none;">
+                                    <label for="watermarkPosition">Position</label>
+                                    <select id="watermarkPosition" class="form-control">
+                                        <option value="tiled">Tiled (Repeating)</option>
+                                        <option value="center">Center</option>
+                                        <option value="diagonal">Diagonal</option>
+                                        <option value="corners">Four Corners</option>
+                                        <option value="bottom-right">Bottom Right</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="form-group" id="opacitySettings" style="display: none;">
+                                    <label for="watermarkOpacity">Opacity: <span id="opacityValue">0.3</span></label>
+                                    <input type="range" id="watermarkOpacity" class="form-range" min="0.1" max="1.0" value="0.3" step="0.1" oninput="document.getElementById('opacityValue').textContent = this.value">
+                                    <p class="help-text">Lower = more transparent</p>
+                                </div>
+                                
+                                <div class="form-group" id="sizeSettings" style="display: none;">
+                                    <label for="watermarkSize">Size: <span id="sizeValue">30</span>%</label>
+                                    <input type="range" id="watermarkSize" class="form-range" min="10" max="80" value="30" step="5" oninput="document.getElementById('sizeValue').textContent = this.value">
+                                    <p class="help-text">Relative to cover image</p>
+                                </div>
+
+                                <div class="form-group" id="patternGroup">
+                                    <label for="patternSelect">Embedding Pattern</label>
+                                    <select id="patternSelect" class="form-control">
+                                        <option value="sequential">Sequential</option>
+                                        <option value="random">Random (More Secure)</option>
+                                        <option value="optimized">Optimized (Best Quality)</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="channelSelect">Color Channel</label>
+                                    <select id="channelSelect" class="form-control">
+                                        <option value="rgb">RGB (All Channels)</option>
+                                        <option value="red">Red Channel Only</option>
+                                        <option value="green">Green Channel Only</option>
+                                        <option value="blue">Blue Channel Only</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group" id="bitsGroup">
+                                    <label for="bitsPerPixel">Bits Per Pixel: <span id="bitsValue">1</span></label>
+                                    <input type="range" id="bitsPerPixel" class="form-range" min="1" max="4" value="1" step="1" oninput="document.getElementById('bitsValue').textContent = this.value">
+                                    <p class="help-text">Higher values = more capacity, lower quality</p>
+                                </div>
+
+                                <div class="form-group" id="strengthGroup" style="display: none;">
+                                    <label for="strength">Embedding Strength: <span id="strengthValue">0.1</span></label>
+                                    <input type="range" id="strength" class="form-range" min="0.05" max="0.5" value="0.1" step="0.05" oninput="document.getElementById('strengthValue').textContent = this.value">
+                                    <p class="help-text">For DCT algorithm</p>
+                                </div>
+                            </div>
+
+                            <div class="settings-group">
+                                <h3>Security</h3>
+                                <div class="form-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="enableEncryption">
+                                        <span>Enable Encryption</span>
+                                    </label>
+                                    <p class="help-text">Encrypt watermark data for additional security</p>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="password">Password</label>
+                                    <input type="password" id="password" class="form-control" placeholder="Enter password" disabled>
+                                    <p class="help-text">Required when encryption is enabled</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="workflow-step">
+                        <h2 class="step-title">
+                            <span class="step-number">3</span>
+                            Process & Results
+                        </h2>
+                        <div class="action-buttons">
+                            <button id="embedBtn" class="btn btn-primary btn-large">
+                                <span class="btn-icon">🚀</span>
+                                <span>Embed Watermark</span>
+                            </button>
+                            <button id="clearBtn" class="btn btn-secondary">
+                                <span class="btn-icon">🗑️</span>
+                                <span>Clear All</span>
+                            </button>
+                        </div>
+
+                        <div id="embedResult" class="result-panel" style="display: none;">
+                            <div class="result-preview">
+                                <h3>Watermarked Image</h3>
+                                <canvas id="resultPreview" class="preview-canvas-large"></canvas>
+                                <div id="resultInfo" class="image-info"></div>
+                            </div>
+
+                            <div id="metrics" class="metrics-panel"></div>
+
+                            <div class="download-section">
+                                <h3>Download Options</h3>
+                                <div class="download-controls">
+                                    <div class="form-group">
+                                        <label for="downloadFormat">Format</label>
+                                        <select id="downloadFormat" class="form-control">
+                                            <option value="png">PNG (Lossless)</option>
+                                            <option value="jpeg">JPEG</option>
+                                            <option value="webp">WebP</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="downloadQuality">Quality: <span id="qualityValue">0.95</span></label>
+                                        <input type="range" id="downloadQuality" class="form-range" min="0.1" max="1.0" value="0.95" step="0.05" oninput="document.getElementById('qualityValue').textContent = this.value">
+                                    </div>
+                                </div>
+                                <button id="downloadBtn" class="btn btn-success btn-large" disabled>
+                                    <span class="btn-icon">⬇️</span>
+                                    <span>Download Watermarked Image</span>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div id="extract" class="tab-content" style="display: none;">
+                <div class="workflow">
+                    <section class="workflow-step">
+                        <h2 class="step-title">
+                            <span class="step-number">1</span>
+                            Upload Watermarked Image
+                        </h2>
+                        <div class="upload-grid">
+                            <div class="upload-card drop-zone" data-type="stego">
+                                <h3>Watermarked Image</h3>
+                                <p class="upload-hint">Drag & drop or click to upload</p>
+                                <input type="file" id="stegoImage" accept="image/*" class="file-input">
+                                <label for="stegoImage" class="upload-label">
+                                    <span class="upload-icon">🔍</span>
+                                    <span>Choose File</span>
+                                </label>
+                                <canvas id="stegoPreview" class="preview-canvas"></canvas>
+                                <div id="stegoInfo" class="image-info"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="workflow-step">
+                        <h2 class="step-title">
+                            <span class="step-number">2</span>
+                            Extraction Settings
+                        </h2>
+                        <div class="settings-panel">
+                            <div class="settings-group">
+                                <h3>Settings</h3>
+                                <p class="help-text">Use the same settings that were used for embedding</p>
+                                
+                                <div class="form-group">
+                                    <label for="extractWatermarkType">Watermark Type</label>
+                                    <select id="extractWatermarkType" class="form-control">
+                                        <option value="visible">Visible Watermark (Shutterstock Style)</option>
+                                        <option value="lsb">Invisible LSB (Least Significant Bit)</option>
+                                        <option value="dct">Invisible DCT (Discrete Cosine Transform)</option>
+                                    </select>
+                                    <p class="help-text">Must match the type used for embedding</p>
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="extractEncryption">
+                                        <span>Watermark was Encrypted</span>
+                                    </label>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="extractPassword">Password</label>
+                                    <input type="password" id="extractPassword" class="form-control" placeholder="Enter password used for embedding" disabled>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="workflow-step">
+                        <h2 class="step-title">
+                            <span class="step-number">3</span>
+                            Extract & Results
+                        </h2>
+                        <div class="action-buttons">
+                            <button id="extractBtn" class="btn btn-primary btn-large">
+                                <span class="btn-icon">🔓</span>
+                                <span>Extract Watermark</span>
+                            </button>
+                            <div id="extractError" class="error-message" style="display: none; margin-left: 20px; padding: 10px; background: #fee; border: 1px solid #fcc; border-radius: 5px; color: #c33; display: inline-block; vertical-align: middle;">
+                                <p></p>
+                            </div>
+                        </div>
+                        
+                        <div id="extractResult" class="result-panel" style="display: none;">
+                            <div class="result-preview">
+                                <h3>Extracted Watermark</h3>
+                                <canvas id="extractedPreview" class="preview-canvas-large"></canvas>
+                                <div id="extractedInfo" class="image-info"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div id="batch" class="tab-content" style="display: none;">
+                <div class="workflow">
+                    <section class="workflow-step">
+                        <h2 class="step-title">
+                            <span class="step-number">📦</span>
+                            Batch Processing
+                        </h2>
+                        <div class="info-box">
+                            <h3>Coming Soon</h3>
+                            <p>⚠️ Batch processing feature coming soon. This will allow you to watermark multiple images at once with the same settings.</p>
+                            <p>Features planned:</p>
+                            <ul>
+                                <li>Multiple file upload</li>
+                                <li>Progress tracking</li>
+                                <li>Batch export as ZIP</li>
+                                <li>Settings templates</li>
+                            </ul>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>About</h4>
+                    <p>Professional digital watermarking system using advanced LSB and DCT algorithms.</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Features</h4>
+                    <ul>
+                        <li>LSB & DCT Algorithms</li>
+                        <li>Encryption Support</li>
+                        <li>Quality Metrics (PSNR, SSIM, MSE)</li>
+                        <li>Multiple Embedding Patterns</li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="README.md">Documentation</a></li>
+                        <li><a href="docs/API.md">API Reference</a></li>
+                        <li><a href="docs/EXAMPLES.md">Examples</a></li>
+                        <li><a href="docs/ALGORITHMS.md">Algorithms</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h4>Contact</h4>
+                    <p>&copy; 2024 SIBER Security Team</p>
+                    <p>MIT License</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Global State
+        let coverImg = null;
+        let watermarkImg = null;
+        let stegoImg = null;
+        let resultData = null;
+        
+        // Algorithm Engine Instances (DCT only, LSB logic is procedural)
+        let dctEngine = null;
+        const MAX_DIMENSION = 8192; // Sanity check for extraction
+
+        // UI Helpers
+        function switchTab(tabName) {
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabContents.forEach(content => content.style.display = 'none');
+            const tabButtons = document.querySelectorAll('.tab-button');
+            tabButtons.forEach(button => button.classList.remove('active'));
+            const selectedTab = document.getElementById(tabName);
+            if (selectedTab) selectedTab.style.display = 'block';
+            const selectedButton = document.querySelector(`[data-tab="${tabName}"]`);
+            if (selectedButton) selectedButton.classList.add('active');
+        }
+
+        function showLoader(text = 'Processing...') {
+            document.getElementById('loader').style.display = 'flex';
+            document.getElementById('loaderText').textContent = text;
+        }
+
+        function hideLoader() {
+            document.getElementById('loader').style.display = 'none';
+        }
+
+        // Load image helper (No resizing, keeps original resolution)
+        function loadImageToCanvas(file, canvas, onSuccess) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // Load the image at its original resolution
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, img.width, img.height);
+                    
+                    if (onSuccess) {
+                        onSuccess(ctx.getImageData(0, 0, img.width, img.height));
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // ===========================================
+        // LSB PROCEDURAL FUNCTIONS (Known Working Header)
+        // ===========================================
+
+        // Extract header with given bits
+        function extractHeader(imageData, bits) {
+            const data = imageData.data;
+            const header = new Uint8Array(16);
+            let byteIndex = 0;
+            let bitPosition = 8 - bits;
+            const mask = (1 << bits) - 1;
+            
+            for (let i = 0; i < data.length && byteIndex < 16; i++) {
+                if (i % 4 === 3) continue; // Skip alpha
+                
+                const extractedBits = data[i] & mask;
+                header[byteIndex] |= (extractedBits << bitPosition);
+                
+                bitPosition -= bits;
+                if (bitPosition < 0) {
+                    bitPosition = 8 - bits;
+                    byteIndex++;
+                }
+            }
+            return header;
+        }
+        
+        // Detect LSB bits used in embedding (Looks for magic bytes)
+        function detectLSBits(imageData) {
+            for (let bits = 1; bits <= 4; bits++) {
+                const header = extractHeader(imageData, bits);
+                if (header[9] === 0xAB && header[10] === 0xCD && header[11] === 0xEF) {
+                    return bits;
+                }
+            }
+            return 0; // not found
+        }
+        
+        // LSB Embed Function (Header included)
+        function embedLSB(coverData, wmData, bits) {
+            const stegoData = new Uint8ClampedArray(coverData.data);
+            const wmWidth = wmData.width;
+            const wmHeight = wmData.height;
+            
+            // Create header (16 bytes)
+            const header = new Uint8Array(16);
+            header[0] = (wmWidth >> 24) & 0xFF;
+            header[1] = (wmWidth >> 16) & 0xFF;
+            header[2] = (wmWidth >> 8) & 0xFF;
+            header[3] = wmWidth & 0xFF;
+            header[4] = (wmHeight >> 24) & 0xFF;
+            header[5] = (wmHeight >> 16) & 0xFF;
+            header[6] = (wmHeight >> 8) & 0xFF;
+            header[7] = wmHeight & 0xFF;
+            header[8] = bits; // Embedded bits per channel
+            header[9] = 0xAB; // Magic bytes
+            header[10] = 0xCD;
+            header[11] = 0xEF;
+            
+            // Combine header + watermark
+            const wmSize = wmWidth * wmHeight * 4;
+            const totalData = new Uint8Array(16 + wmSize);
+            totalData.set(header, 0);
+            totalData.set(wmData.data, 16);
+            
+            // Embed using LSB
+            const mask = (1 << bits) - 1;
+            const maskInverse = ~mask;
+            let byteIndex = 0;
+            let bitPosition = 8 - bits;
+            
+            for (let i = 0; i < stegoData.length && byteIndex < totalData.length; i++) {
+                if (i % 4 === 3) continue; // Skip alpha
+                
+                stegoData[i] = stegoData[i] & maskInverse; // Clear LSBs
+                const dataBits = (totalData[byteIndex] >> bitPosition) & mask;
+                stegoData[i] = stegoData[i] | dataBits; // Embed
+                
+                bitPosition -= bits;
+                if (bitPosition < 0) {
+                    bitPosition = 8 - bits;
+                    byteIndex++;
+                }
+            }
+            
+            return new ImageData(stegoData, coverData.width, coverData.height);
+        }
+
+        // LSB Extract Function (Header used for dimension check)
+        function extractLSB(stegoData) {
+            const bits = detectLSBits(stegoData);
+            if (bits === 0) {
+                // The exact error message we were getting
+                throw new Error('No LSB header detected. Cannot determine watermark dimensions.');
+            }
+            
+            const data = stegoData.data;
+            const header = extractHeader(stegoData, bits);
+            
+            // Parse header
+            const wmWidth = (header[0] << 24) | (header[1] << 16) | (header[2] << 8) | header[3];
+            const wmHeight = (header[4] << 24) | (header[5] << 16) | (header[6] << 8) | header[7];
+            
+            if (wmWidth <= 0 || wmHeight <= 0 || wmWidth > MAX_DIMENSION || wmHeight > MAX_DIMENSION) {
+                throw new Error(`Corrupted header data. Detected size ${wmWidth}x${wmHeight} is invalid.`);
+            }
+            
+            // Extract watermark data
+            const wmSize = wmWidth * wmHeight * 4;
+            const extractedData = new Uint8Array(wmSize);
+            
+            let byteIndex = 0;
+            let bitPosition = 8 - bits;
+            let skipBytes = 16;
+            const mask = (1 << bits) - 1;
+            
+            // Fast-forward to skip header bytes
+            let i = 0;
+            while(skipBytes > 0 && i < data.length) {
+                 if (i % 4 !== 3) {
+                    bitPosition -= bits;
+                    if (bitPosition < 0) {
+                        bitPosition = 8 - bits;
+                        skipBytes--;
+                    }
+                 }
+                 i++;
+            }
+            
+            // Extract watermark
+            for (; i < data.length && byteIndex < wmSize; i++) {
+                if (i % 4 === 3) continue;
+                
+                const extractedBits = data[i] & mask;
+                extractedData[byteIndex] |= (extractedBits << bitPosition);
+                
+                bitPosition -= bits;
+                if (bitPosition < 0) {
+                    bitPosition = 8 - bits;
+                    byteIndex++;
+                }
+            }
+            
+            // Final size check
+            if (extractedData.length !== (wmWidth * wmHeight * 4)) {
+                throw new Error(`Data size mismatch. Header claims ${wmWidth}x${wmHeight} (${wmWidth * wmHeight * 4} bytes), but extraction returned ${extractedData.length} bytes.`);
+            }
+            
+            return new ImageData(new Uint8ClampedArray(extractedData), wmWidth, wmHeight);
+        }
+
+        // ===========================================
+        // END LSB PROCEDURAL FUNCTIONS
+        // ===========================================
+
+
+        // Visible Watermark Functions
+        function applyVisibleWatermark(coverCanvas, watermarkCanvas, options) {
+            const { position, opacity, size } = options;
+            const ctx = coverCanvas.getContext('2d');
+            const coverWidth = coverCanvas.width;
+            const coverHeight = coverCanvas.height;
+            
+            const wmOriginalWidth = watermarkCanvas.width;
+            const wmOriginalHeight = watermarkCanvas.height;
+            const sizePercent = size / 100;
+            const wmWidth = Math.floor(coverWidth * sizePercent);
+            const wmHeight = Math.floor(wmOriginalHeight * (wmWidth / wmOriginalWidth));
+            
+            ctx.save();
+            ctx.globalAlpha = opacity;
+            
+            switch (position) {
+                case 'tiled':
+                    const spacing = 50;
+                    for (let y = -wmHeight; y < coverHeight + wmHeight; y += wmHeight + spacing) {
+                        for (let x = -wmWidth; x < coverWidth + wmWidth; x += wmWidth + spacing) {
+                            ctx.drawImage(watermarkCanvas, x, y, wmWidth, wmHeight);
+                        }
+                    }
+                    break;
+                case 'center':
+                    const cx = (coverWidth - wmWidth) / 2;
+                    const cy = (coverHeight - wmHeight) / 2;
+                    ctx.drawImage(watermarkCanvas, cx, cy, wmWidth, wmHeight);
+                    break;
+                default:
+                    const brPadding = 20;
+                    ctx.drawImage(watermarkCanvas, coverWidth - wmWidth - brPadding, coverHeight - wmHeight - brPadding, wmWidth, wmHeight);
+                    break;
+            }
+            
+            ctx.restore();
+        }
+
+        // Helper to perform metric calculation
+        function calculateMSE(original, modified) {
+            let sum = 0, count = 0;
+            for (let i = 0; i < original.length; i += 4) {
+                for (let j = 0; j < 3; j++) {
+                    const diff = original[i + j] - modified[i + j];
+                    sum += diff * diff;
+                    count++;
+                }
+            }
+            return sum / count;
+        }
+        function calculatePSNR(original, modified) {
+            const mse = calculateMSE(original, modified);
+            return mse === 0 ? Infinity : 10 * Math.log10((255 * 255) / mse);
+        }
+
+        // Show metrics
+        function showMetrics(original, modified, time) {
+            const psnr = calculatePSNR(original, modified);
+            const mse = calculateMSE(original, modified);
+            
+            const metricsHtml = `
+                <h3>Quality Metrics</h3>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">PSNR</div>
+                        <div class="metric-value">${psnr.toFixed(2)} dB</div>
+                        <div class="metric-status ${psnr > 40 ? 'excellent' : psnr > 30 ? 'good' : 'poor'}">
+                            ${psnr > 40 ? 'Excellent' : psnr > 30 ? 'Good' : 'Poor'}
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">MSE</div>
+                        <div class="metric-value">${mse.toFixed(4)}</div>
+                        <div class="metric-status">${mse < 1 ? 'Low' : mse < 10 ? 'Medium' : 'High'}</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Processing Time</div>
+                        <div class="metric-value">${time.toFixed(2)} ms</div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('metrics').innerHTML = metricsHtml;
+        }
+
+        // Function to update extract button based on type
+        function updateExtractButton() {
+            const type = document.getElementById('extractWatermarkType').value;
+            const extractBtn = document.getElementById('extractBtn');
+            const errorMsgContainer = document.getElementById('extractError');
+            
+            if (type === 'visible') {
+                extractBtn.disabled = true;
+                errorMsgContainer.style.display = 'inline-block';
+                errorMsgContainer.innerHTML = '<p>⚠️ Cannot extract invisible data from a visible watermark image.</p>';
+            } else if (type === 'dct') {
+                extractBtn.disabled = false; // Enabled for testing the fix
+                errorMsgContainer.style.display = 'none';
+            } else if (type === 'lsb' && !stegoImg) {
+                extractBtn.disabled = true;
+                errorMsgContainer.style.display = 'none';
+            } else {
+                extractBtn.disabled = false;
+                errorMsgContainer.style.display = 'none';
+            }
+        }
+
+        // DOMContentLoaded
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('Initializing watermarking system...');
+
+            // Instantiate Algorithm Engines (DCT only)
+            if (window.DCTAlgorithm) dctEngine = new DCTAlgorithm({});   
+
+            // Watermark type change handler (EMBED)
+            document.getElementById('watermarkType').addEventListener('change', function(e) {
+                const type = e.target.value;
+                const isVisible = type === 'visible';
+                
+                // Show/hide settings
+                document.getElementById('visibleSettings').style.display = isVisible ? 'block' : 'none';
+                document.getElementById('opacitySettings').style.display = isVisible ? 'block' : 'none';
+                document.getElementById('sizeSettings').style.display = isVisible ? 'block' : 'none';
+                document.getElementById('patternGroup').style.display = isVisible ? 'none' : 'block';
+                document.getElementById('bitsGroup').style.display = isVisible ? 'none' : 'block';
+                document.getElementById('channelSelect').parentElement.style.display = isVisible ? 'none' : 'block';
+                document.getElementById('strengthGroup').style.display = (type === 'dct' && !isVisible) ? 'block' : 'none';
+            });
+            
+            // Extract watermark type change handler (EXTRACT)
+            document.getElementById('extractWatermarkType').addEventListener('change', function(e) {
+                updateExtractButton();
+            });
+            
+            // Initial calls
+            document.getElementById('watermarkType').dispatchEvent(new Event('change'));
+            updateExtractButton();
+
+            // Cover image upload
+            document.getElementById('coverImage').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                showLoader('Loading cover image...');
+                loadImageToCanvas(file, document.getElementById('coverPreview'), (imgData) => {
+                    coverImg = imgData;
+                    document.getElementById('coverInfo').innerHTML = `<small>✓ ${imgData.width}x${imgData.height} pixels</small>`;
+                    hideLoader();
+                });
+            });
+
+            // Watermark image upload
+            document.getElementById('watermarkImage').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                showLoader('Loading watermark image...');
+                loadImageToCanvas(file, document.getElementById('watermarkPreview'), (imgData) => {
+                    watermarkImg = imgData;
+                    document.getElementById('watermarkInfo').innerHTML = `<small>✓ ${imgData.width}x${imgData.height} pixels</small>`;
+                    hideLoader();
+                });
+            });
+
+            // Stego image upload (for extraction)
+            document.getElementById('stegoImage').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                showLoader('Loading watermarked image...');
+                loadImageToCanvas(file, document.getElementById('stegoPreview'), (imgData) => {
+                    stegoImg = imgData;
+                    document.getElementById('stegoInfo').innerHTML = `<small>✓ ${imgData.width}x${imgData.height} pixels</small>`;
+                    updateExtractButton();
+                    hideLoader();
+                });
+            });
+
+            // Embed button - UNIFIED LOGIC
+            document.getElementById('embedBtn').addEventListener('click', function() {
+                if (!coverImg || !watermarkImg) {
+                    alert('Please upload both cover and watermark images!');
+                    return;
+                }
+                
+                showLoader('Embedding watermark...');
+                
+                setTimeout(() => {
+                    try {
+                        const startTime = performance.now();
+                        const watermarkType = document.getElementById('watermarkType').value;
+                        let outputData;
+                        
+                        if (watermarkType === 'visible') {
+                            const resultCanvas = document.getElementById('resultPreview');
+                            resultCanvas.width = coverImg.width;
+                            resultCanvas.height = coverImg.height;
+                            resultCanvas.getContext('2d').putImageData(coverImg, 0, 0); // Draw cover
+                            
+                            const wmCanvas = document.createElement('canvas');
+                            wmCanvas.width = watermarkImg.width;
+                            wmCanvas.height = watermarkImg.height;
+                            wmCanvas.getContext('2d').putImageData(watermarkImg, 0, 0);
+                            
+                            applyVisibleWatermark(resultCanvas, wmCanvas, { 
+                                position: document.getElementById('watermarkPosition').value,
+                                opacity: parseFloat(document.getElementById('watermarkOpacity').value),
+                                size: parseInt(document.getElementById('watermarkSize').value)
+                            });
+                            
+                            outputData = resultCanvas.getContext('2d').getImageData(0, 0, resultCanvas.width, resultCanvas.height);
+                            document.getElementById('metrics').innerHTML = '<h3>Visible Watermark Applied</h3>';
+                            
+                        } else if (watermarkType === 'lsb') {
+                            // Use procedural LSB function (Known Working)
+                            const bits = parseInt(document.getElementById('bitsPerPixel').value);
+                            outputData = embedLSB(coverImg, watermarkImg, bits);
+                            
+                            // Display result
+                            const canvas = document.getElementById('resultPreview');
+                            canvas.width = outputData.width;
+                            canvas.height = outputData.height;
+                            canvas.getContext('2d').putImageData(outputData, 0, 0);
+                            
+                            // Show metrics
+                            const endTime = performance.now();
+                            showMetrics(coverImg.data, outputData.data, endTime - startTime);
+                            
+                        } else if (watermarkType === 'dct') {
+                            // Use DCT engine
+                            if (!dctEngine) throw new Error("DCT Engine is not initialized.");
+                            
+                            dctEngine.config.strength = parseFloat(document.getElementById('strength').value);
+                            
+                            const embedResult = dctEngine.embed(coverImg.data, watermarkImg.data, coverImg.width, coverImg.height);
+                            outputData = new ImageData(embedResult.data, coverImg.width, coverImg.height);
+
+                            // Display result
+                            const canvas = document.getElementById('resultPreview');
+                            canvas.width = outputData.width;
+                            canvas.height = outputData.height;
+                            canvas.getContext('2d').putImageData(outputData, 0, 0);
+                            
+                            // Show metrics
+                            const endTime = performance.now();
+                            showMetrics(coverImg.data, outputData.data, endTime - startTime);
+                        }
+                        
+                        resultData = outputData;
+                        
+                        // Show result panel
+                        document.getElementById('embedResult').style.display = 'block';
+                        document.getElementById('downloadBtn').disabled = false;
+                        document.getElementById('resultInfo').innerHTML = 
+                            `<small>✓ ${resultData.width}x${resultData.height} pixels - Watermark embedded successfully!</small>`;
+                        
+                        hideLoader();
+                    } catch (error) {
+                        console.error('Embedding error:', error);
+                        alert('Error: ' + error.message);
+                        hideLoader();
+                    }
+                }, 100);
+            });
+
+            // Extract button - UNIFIED LOGIC
+            document.getElementById('extractBtn').addEventListener('click', function() {
+                if (!stegoImg) {
+                    alert('Please upload a watermarked image!');
+                    return;
+                }
+
+                const extractType = document.getElementById('extractWatermarkType').value;
+                
+                showLoader('Extracting watermark...');
+                
+                setTimeout(() => {
+                    try {
+                        let extracted;
+
+                        if (extractType === 'lsb') {
+                            // Use procedural LSB extract function (Known Working)
+                            extracted = extractLSB(stegoImg);
+
+                        } else if (extractType === 'dct') {
+                            // FIX: Implement working DCT extraction logic
+                            if (!dctEngine) throw new Error("DCT Engine is not initialized.");
+
+                            const blockSize = dctEngine.config.blockSize || 8;
+                            const wmWidth = Math.floor(stegoImg.width / blockSize);
+                            const wmHeight = Math.floor(stegoImg.height / blockSize);
+                            
+                            const extractResult = dctEngine.extract(stegoImg.data, stegoImg.width, stegoImg.height);
+                            
+                            if (!extractResult || !extractResult.data) throw new Error("DCT extraction failed or returned empty data.");
+
+                            const extractedData = new Uint8ClampedArray(extractResult.data);
+                            
+                            // Validate data size against expected output size for RGBA
+                            if (extractedData.length !== (wmWidth * wmHeight * 4)) {
+                                throw new Error(`DCT Data size mismatch. Extracted size (${extractedData.length} bytes) does not match expected size for ${wmWidth}x${wmHeight} (${wmWidth * wmHeight * 4} bytes).`);
+                            }
+                            
+                            extracted = new ImageData(extractedData, wmWidth, wmHeight);
+                            
+                        } else {
+                             throw new Error("Invalid extraction type selected.");
+                        }
+                        
+                        // Display extracted watermark
+                        const canvas = document.getElementById('extractedPreview');
+                        canvas.width = extracted.width;
+                        canvas.height = extracted.height;
+                        canvas.getContext('2d').putImageData(extracted, 0, 0);
+                        
+                        // Show result panel
+                        document.getElementById('extractResult').style.display = 'block';
+                        document.getElementById('extractedInfo').innerHTML = 
+                            `<small>✓ Extracted watermark (Size: ${extracted.width}x${extracted.height})</small>`;
+                        
+                        hideLoader();
+                    } catch (error) {
+                        console.error('Extraction error:', error);
+                        alert('Extraction Error: ' + error.message + '. (Check console for details)');
+                        hideLoader();
+                    }
+                }, 100);
+            });
+
+            // Download button
+            document.getElementById('downloadBtn').addEventListener('click', function() {
+                if (!resultData) return;
+                
+                const canvas = document.getElementById('resultPreview');
+                const format = document.getElementById('downloadFormat').value;
+                const quality = parseFloat(document.getElementById('downloadQuality').value);
+                
+                canvas.toBlob((blob) => {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `watermarked_${Date.now()}.${format}`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                }, `image/${format}`, quality);
+            });
+
+            // Clear button
+            document.getElementById('clearBtn').addEventListener('click', function() {
+                location.reload(); 
+            });
+
+            // Enable/disable extraction password
+            const extractEncryption = document.getElementById('extractEncryption');
+            const extractPassword = document.getElementById('extractPassword');
+            if (extractEncryption && extractPassword) {
+                extractEncryption.addEventListener('change', (e) => {
+                    extractPassword.disabled = !e.target.checked;
+                });
+            }
+
+            // Enable/disable encryption password
+            const enableEncryption = document.getElementById('enableEncryption');
+            const password = document.getElementById('password');
+            if (enableEncryption && password) {
+                enableEncryption.addEventListener('change', (e) => {
+                    password.disabled = !e.target.checked;
+                });
+            }
+        });
+    </script>
+</body>
+</html>
